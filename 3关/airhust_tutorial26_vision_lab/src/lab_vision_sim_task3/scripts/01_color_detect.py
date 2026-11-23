@@ -52,12 +52,14 @@ def color_mask(image, lower, upper):
     """
     mask = cv2.inRange(image, np.array(lower), np.array(upper))
 
-    """ ————————————————————————————填空—————————————————————————————————
+    
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
 
 
-
-
-        ————————————————————————————填空————————————————————————————————— """
+        
     return mask
 
 
@@ -68,7 +70,14 @@ def find_blobs(mask, min_area=MIN_AREA):
     面积小于 min_area 的当噪点丢掉。
     """
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    blobs = []
+    blobs = []    
+    for cnt in contours:
+        area = cv2.contourArea(cnt)
+        if area < min_area:
+            continue
+        (cx, cy), radius = cv2.minEnclosingCircle(cnt)
+        blobs.append((cx, cy, radius, area))
+    
     """ ————————————————————————————填空—————————————————————————————————
     
 
@@ -95,6 +104,13 @@ results = []
 
 for name, (lower, upper) in COLOR_RANGES.items():
     mask = color_mask(image, lower, upper)
+    for cx, cy, radius, area in find_blobs(mask):
+        results.append({
+            "color": name,
+            "center": (int(cx), int(cy)),
+            "radius": int(radius),
+            "area": area,
+        })
     """ ————————————————————————————填空—————————————————————————————————
     
 
