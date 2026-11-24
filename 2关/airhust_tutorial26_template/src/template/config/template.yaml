@@ -1,2 +1,4 @@
 err_max: 0.4
 if_debug: 1
+circle_radius: 1.0
+circle_period: 15.0

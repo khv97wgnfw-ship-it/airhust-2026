@@ -11,6 +11,8 @@ using std::endl;
 int mission_num = 0;
 float if_debug = 0;
 float err_max = 0.2;
+float circle_radius = 1.0;
+float circle_period = 15.0;
 void print_param()
 {
   std::cout << "=== 控制参数 ===" << std::endl;
@@ -49,6 +51,8 @@ int main(int argc, char **argv)
 
   nh.param<float>("err_max", err_max, 0);
   nh.param<float>("if_debug", if_debug, 0);
+  nh.param<float>("circle_radius", circle_radius, 1.0);
+  nh.param<float>("circle_period", circle_period, 15.0);
   print_param();
 
   
@@ -163,18 +167,52 @@ int main(int argc, char **argv)
           last_request = ros::Time::now();
         }
         break;
+        
+      //绕圈
+      case 4:
+      {
+        static bool circle_started = false;
+        static ros::Time circle_t0;
+
+        if (!circle_started)
+        {
+          if (mission_pos_cruise(circle_radius, 0.0, ALTITUDE, 0, err_max))
+          {
+            circle_t0 = ros::Time::now();
+            circle_started = true;
+            ROS_INFO("circle start");
+          }
+          break;
+        }
+
+        double t = (ros::Time::now() - circle_t0).toSec();
+        if (t >= circle_period)
+        {
+          circle_started = false;
+          ROS_INFO("circle done");
+          mission_num = 5;
+          last_request = ros::Time::now();
+          break;
+        }
+
+        double theta = 2.0 * M_PI * t / circle_period;
+        mission_pos_cruise(circle_radius * cos(theta),
+                           circle_radius * sin(theta),
+                           ALTITUDE, 0, err_max);
+        break;
+      }
 
       //悬停
-      case 4:
+      case 5:
         if(hover(3.0))
         {
-          mission_num = 5;
+          mission_num = 6;
           last_request = ros::Time::now();
         }
         break;
 
       //降落
-        case 5:
+        case 6:
         if(precision_land())
         {
           mission_num = -1; // 任务结束
