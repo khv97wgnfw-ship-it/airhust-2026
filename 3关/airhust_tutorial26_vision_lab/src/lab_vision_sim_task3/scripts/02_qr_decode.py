@@ -50,14 +50,17 @@ def decode_qr(image):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     results = []
 
-    """ ————————————————————————————填空—————————————————————————————————
+    ok, texts, points, straight = detector.detectAndDecodeMulti(gray)
+    if ok and points is not None:
+        for text, quad in zip(texts, points):
+            if not text:
+                continue
+            results.append({"text": text, "points": np.array(quad).reshape(4, 2)})
 
-
-
-
-
-        ————————————————————————————填空————————————————————————————————— """
-   
+    if not results:
+        text, quad, _ = detector.detectAndDecode(gray)
+        if text:
+            results.append({"text": text, "points": np.array(quad).reshape(4, 2)})
     return results
 
 
